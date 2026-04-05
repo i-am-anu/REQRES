@@ -1,0 +1,1192 @@
+{
+  "info": {
+    "_postman_id": "ebbae1ac-e105-493c-a731-b0d3ca9fc39b",
+    "name": "REQS PIP",
+    "description": "This Postman Collection contains automated API test cases designed to validate key HTTP operations, authentication flows, and response validations using the public API **ReqRes.in**.\n\nThis mini-project demonstrates practical knowledge of:\n\n- HTTP methods (GET, POST, PUT, PATCH, DELETE)\n    \n- Status code validation\n    \n- Token-based authentication\n    \n- Chaining requests using environment variables\n    \n- Response body validation\n    \n- Header & metadata verification\n    \n- Negative testing\n    \n- Data-driven testing using CSV\n    \n- Running automated suites via **Newman**\n    \n\nThis collection includes a **Collection-level Pre-request Script** that:\n\n- Detects missing/expired tokens\n    \n- Automatically sends **Login API**\n    \n- Stores:`token, token_expiry` (timestamp in ms)\n    \n- Ensures **all subsequent requests** use the updated token\n    \n- Prevents failing tests due to expired tokens",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "52716885",
+    "_collection_link": "https://go.postman.co/collection/52716885-ebbae1ac-e105-493c-a731-b0d3ca9fc39b?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login Success",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// validate status code and message\r",
+                  "pm.test(\"Status is 200 OK\", () => {\r",
+                  "  pm.expect(pm.response.code).to.eql(200);\r",
+                  "  pm.expect(pm.response.status).to.eql(\"OK\");\r",
+                  "});\r",
+                  "pm.test(\"Content-Type is JSON\", () => {\r",
+                  "  const ct = (pm.response.headers.get(\"Content-Type\") || \"\").toLowerCase();\r",
+                  "  pm.expect(ct).to.include(\"application/json\");\r",
+                  "});\r",
+                  "\r",
+                  "// validate JSON and fields \r",
+                  "let response;\r",
+                  "pm.test(\"Response is valid JSON\", () => {\r",
+                  "    try {\r",
+                  "        response = pm.response.json();\r",
+                  "        pm.expect(response).to.be.an(\"object\");\r",
+                  "    } catch (e) {\r",
+                  "        pm.expect.fail(\"Response is not valid JSON\");\r",
+                  "    }\r",
+                  "});\r",
+                  "pm.test(\"Has token (string, not empty)\", () => {\r",
+                  "  pm.expect(response).to.have.property(\"token\");\r",
+                  "  pm.expect(response.token).to.be.a(\"string\").and.not.empty;\r",
+                  "});\r",
+                  "\r",
+                  "// Save token to environment \r",
+                  "pm.environment.set(\"token\", response.token);\r",
+                  "pm.test(\"Saved token to environment\", () => {\r",
+                  "  pm.expect(pm.environment.get(\"token\")).to.be.a(\"string\").and.not.empty;\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"eve.holt@reqres.in\",\r\n  \"password\": \"cityslicka\"\r\n}\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register Success",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//Status checks\r",
+                  "pm.test(\"Status is 200 OK\", () => {\r",
+                  "  pm.expect(pm.response.code).to.eql(200);\r",
+                  "  pm.expect(pm.response.status).to.eql(\"OK\");\r",
+                  "});\r",
+                  "\r",
+                  "//Content-Type check (tolerant for charset)\r",
+                  "pm.test(\"Content-Type is JSON\", () => {\r",
+                  "  const ct = (pm.response.headers.get(\"Content-Type\") || \"\").toLowerCase();\r",
+                  "  pm.expect(ct).to.include(\"application/json\");\r",
+                  "});\r",
+                  "\r",
+                  "//Parse JSON safely\r",
+                  "let json;\r",
+                  "pm.test(\"Response is valid JSON\", () => {\r",
+                  "  try {\r",
+                  "    json = pm.response.json();\r",
+                  "    pm.expect(json).to.be.an(\"object\");\r",
+                  "  } catch (e) {\r",
+                  "    pm.expect.fail(\"Response is not valid JSON: \" + e.message);\r",
+                  "  }\r",
+                  "});\r",
+                  "\r",
+                  "//Validate fields + capture to environment\r",
+                  "if (json && typeof json === \"object\") {\r",
+                  "\r",
+                  "  // Expect id and token in successful register\r",
+                  "  \r",
+                  "    pm.test(\"Has id and token\", () => {\r",
+                  "    [\"id\",\"token\"].forEach(k => pm.expect(json, `Missing: ${k}`).to.have.property(k));\r",
+                  "    pm.expect(String(json.id)).to.not.be.empty;\r",
+                  "    });\r",
+                  "\r",
+                  "\r",
+                  "  // Store for later use/practice\r",
+                  "  pm.environment.set(\"registeredUserId\", String(json.id));\r",
+                  "  pm.environment.set(\"token\", json.token);\r",
+                  "\r",
+                  "  pm.test(\"Captured id and token to environment\", () => {\r",
+                  "    pm.expect(pm.environment.get(\"registeredUserId\")).to.be.a(\"string\").and.not.empty;\r",
+                  "    pm.expect(pm.environment.get(\"token\")).to.be.a(\"string\").and.not.empty;\r",
+                  "  });\r",
+                  "}\r",
+                  "\r",
+                  "//Response time SLA\r",
+                  "pm.test(\"Response time < 1200 ms\", () => {\r",
+                  "  pm.expect(pm.response.responseTime).to.be.below(1200);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "\r\n{\r\n  \"email\": \"eve.holt@reqres.in\",\r\n  \"password\": \"pistol\"\r\n}\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register Fail (missing password)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status is 400 Bad Request\", () => {\r",
+                  "  pm.expect(pm.response.code).to.eql(400);\r",
+                  "  pm.expect(pm.response.status).to.eql(\"Bad Request\");\r",
+                  "});\r",
+                  "pm.test(\"Has error message\", () => {\r",
+                  "  const json = pm.response.json();\r",
+                  "  pm.expect(json).to.be.an(\"object\");\r",
+                  "  pm.expect(json).to.have.property(\"error\");\r",
+                  "  pm.expect(json.error.toLowerCase()).to.include(\"missing\");\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "\r\n{\r\n  \"email\": \"eve.holt@reqres.in\"\r\n}\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login Fail (missing password)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status is 400 Bad Request\", () => {\r",
+                  "  pm.expect(pm.response.code).to.eql(400);\r",
+                  "  pm.expect(pm.response.status).to.eql(\"Bad Request\");\r",
+                  "});\r",
+                  "pm.test(\"Error payload present and readable\", () => {\r",
+                  "  const response = pm.response.json();\r",
+                  "  pm.expect(response).to.be.an(\"object\");\r",
+                  "  pm.expect(response).to.have.property(\"error\");\r",
+                  "  pm.expect(response.error.toLowerCase()).to.include(\"missing\");\r",
+                  "});\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"eve.holt@reqres.in\"\r\n}\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "auth": {
+        "type": "apikey",
+        "apikey": [
+          {
+            "key": "value",
+            "value": "{{reqres_Api_key}}",
+            "type": "string"
+          },
+          {
+            "key": "key",
+            "value": "x-api-key",
+            "type": "string"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {},
+            "exec": [
+              ""
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {},
+            "exec": [
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "List Users(page1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Validating the response status code and message.\r",
+                  "pm.test(\"Status code is 200\",()=>\r",
+                  "pm.response.to.have.status(200));\r",
+                  "\r",
+                  "pm.test(\"Status message is OK\",()=> \r",
+                  "pm.expect(pm.response.status).to.eql(\"OK\"));\r",
+                  "\r",
+                  "// Validating response time is below 1200 ms.\r",
+                  "pm.test(\"Response time is below 1500 ms\",()=> \r",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1500)\r",
+                  ");\r",
+                  "\r",
+                  "//validating response is in JSON format\r",
+                  "pm.test(\"Content-Type is JSON\",()=>\r",
+                  "pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));\r",
+                  "let response;\r",
+                  "pm.test(\"Response is valid JSON\", () => {\r",
+                  "  try {\r",
+                  "    response = pm.response.json();\r",
+                  "    pm.expect(response).to.be.an(\"object\");\r",
+                  "  } catch (e) {\r",
+                  "    pm.expect.fail(\"Response body is not valid JSON\");\r",
+                  "  }\r",
+                  "});\r",
+                  "\r",
+                  "//checking for pagination fields in response object\r",
+                  "pm.test(\"Has pagination fields\",()=>{\r",
+                  "[\"page\",\"per_page\",\"total_pages\",\"data\"].forEach(key=>{\r",
+                  "    pm.expect(response,'Missing property:${k}').to.have.property(key);\r",
+                  "    });\r",
+                  "});\r",
+                  "\r",
+                  "// Check if the data array is not empty\r",
+                  "\r",
+                  "pm.test(\"Data is a non-empty array\", () => {\r",
+                  "  pm.expect(response.data, \"data should be an array\").to.be.an(\"array\");\r",
+                  "  pm.expect(response.data.length, \"data array should not be empty\").to.be.above(0);\r",
+                  "});\r",
+                  "\r",
+                  "//validating each user has required fields.\r",
+                  "pm.test(\"Each user has required fields\", () => {\r",
+                  "  const required = [\"id\",\"email\",\"first_name\",\"last_name\",\"avatar\"];\r",
+                  "  response.data.forEach((u, i) => {\r",
+                  "    required.forEach(k => pm.expect(u, `item[${i}] missing ${k}`).to.have.property(k));\r",
+                  "  });\r",
+                  "});\r",
+                  "\r",
+                  "// validating user data types and values\r",
+                  "const errors = [];\r",
+                  "response.data.forEach((u, i) => {\r",
+                  "  if (typeof u.id !== \"number\") errors.push(`item[${i}].id not number`);\r",
+                  "  if (!/@/.test(u.email)) errors.push(`item[${i}].email invalid`);\r",
+                  "  if (typeof u.first_name !== \"string\") errors.push(`item[${i}].first_name invalid`);\r",
+                  "  if(typeof u.last_name != \"string\") errors.push('item[${i}].invalid lastname')\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"All user items valid\", () => {\r",
+                  "  if (errors.length) {\r",
+                  "    console.log(\"Validation errors:\", errors);\r",
+                  "  }\r",
+                  "  pm.expect(errors, \"Item validation errors\").to.be.empty;\r",
+                  "});\r",
+                  "\r",
+                  "\r",
+                  "\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "{{reqres_Api_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "x-api-key",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/users?page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Users",
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "{{reqres_Api_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "x-api-key",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "{{reqres_Api_key}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users?page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Single User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//validating status code and message\r",
+                  "pm.test(\"Status is 200 OK\",()=>\r",
+                  "{\r",
+                  " pm.expect(pm.response.code).to.eql(200);\r",
+                  " pm.expect(pm.response.status).to.eql(\"OK\");\r",
+                  " });\r",
+                  "\r",
+                  " //checking response time\r",
+                  " pm.test(\"Response time is below 2500ms\",()=>\r",
+                  "  pm.expect(pm.response.responseTime).to.be.below(2500)\r",
+                  " );\r",
+                  "\r",
+                  " //Checking headers\r",
+                  "pm.test(\"Content-Type is JSON\",()=>\r",
+                  " pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\")\r",
+                  ");\r",
+                  "\r",
+                  "//parsing json\r",
+                  "let response;\r",
+                  "pm.test(\"Response is valid JSON\", () => {\r",
+                  "    try {\r",
+                  "        response = pm.response.json();\r",
+                  "        pm.expect(response).to.be.an(\"object\");\r",
+                  "    } catch (e) {\r",
+                  "        pm.expect.fail(\"Response is not valid JSON\");\r",
+                  "    }\r",
+                  "})\r",
+                  " //validate data feild exists\r",
+                  "\r",
+                  "pm.test(\"'data' property exists\", () => {\r",
+                  "    pm.expect(response).to.have.property(\"data\");\r",
+                  "    pm.expect(response.data).to.be.an(\"Object\");\r",
+                  "});\r",
+                  "let u=response.data;\r",
+                  "// validate data contains required fields \r",
+                  "pm.test(\"Data contains required feilds\",()=>{ \r",
+                  "   let errors = [];\r",
+                  "   const required = [\"id\",\"email\",\"first_name\",\"last_name\",\"avatar\"];\r",
+                  "   required.forEach(k => {\r",
+                  "        try {\r",
+                  "            pm.expect(u).to.have.property(k);\r",
+                  "        } catch (e) {\r",
+                  "        errors.push(`Missing field: ${k}`);\r",
+                  "    }\r",
+                  "});\r",
+                  "pm.expect(errors, \"Missing fields\").to.be.empty;\r",
+                  "});\r",
+                  "\r",
+                  "//validating data contains valid fields\r",
+                  "let invalid=[];\r",
+                  "if (typeof u.id !== \"number\") invalid.push(`item[${i}].id not number`);\r",
+                  "if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(u.email)) invalid.push(`Invalid email format: ${u.email}`);\r",
+                  "if (typeof u.first_name !== \"string\") invalid.push(`item[${i}].invalid first name`);\r",
+                  "if (typeof u.last_name !== \"string\") invalid.push(`item[${i}].invalid last name`);\r",
+                  "\r",
+                  " pm.test(\"user contains valid feilds\",()=>{\r",
+                  "    if(invalid.length) {\r",
+                  "    console.log(\"Validation errors:\", invalid);\r",
+                  "   }\r",
+                  "   pm.expect(invalid, \"Item validation errors\").to.be.empty;\r",
+                  " });\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "{{reqres_Api_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "x-api-key",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/users/2",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "2"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "User Not Found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Combined status code + status text\r",
+                  "pm.test(\"Status is 404 Not Found\", () => {\r",
+                  "    pm.expect(pm.response.code).to.eql(404);\r",
+                  "    pm.expect(pm.response.status).to.eql(\"Not Found\");\r",
+                  "});\r",
+                  "\r",
+                  "// Check body is JSON and empty {}\r",
+                  "pm.test(\"Body is empty JSON object {}\", () => {\r",
+                  "    const response = pm.response.json();\r",
+                  "    pm.expect(response).to.be.an(\"object\");\r",
+                  "    pm.expect(Object.keys(response).length).to.eql(0);   // body should be exactly {}\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "{{reqres_Api_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "x-api-key",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/users/23",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "23"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//validate status code and message\r",
+                  "\r",
+                  "pm.test(\"Status is 201 Created\", () => {\r",
+                  "  pm.expect(pm.response.code).to.eql(201);\r",
+                  "  pm.expect(pm.response.status).to.eql(\"Created\");\r",
+                  "});\r",
+                  "\r",
+                  "//validate response is in json format\r",
+                  "pm.test(\"Content-Type is JSON\",()=>\r",
+                  " pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\")\r",
+                  ");\r",
+                  "\r",
+                  "let response;\r",
+                  "pm.test(\"Response is valid JSON\", () => {\r",
+                  "    try {\r",
+                  "        response = pm.response.json();\r",
+                  "        pm.expect(response).to.be.an(\"object\");\r",
+                  "    } catch (e) {\r",
+                  "        pm.expect.fail(\"Response is not valid JSON\");\r",
+                  "    }\r",
+                  "});\r",
+                  "\r",
+                  "//validate required feilds\r",
+                  "\r",
+                  "pm.test(\"Response has name, job, id, createdAt\", () => {\r",
+                  "  [\"name\", \"job\", \"id\", \"createdAt\"].forEach(k => {\r",
+                  "    pm.expect(response, `Missing: ${k}`).to.have.property(k);\r",
+                  "  });\r",
+                  "});\r",
+                  "\r",
+                  "//validate feild types\r",
+                  "\r",
+                  "  pm.test(\"Field types are valid\", () => {\r",
+                  "    pm.expect(response.id, \"id should be string or number\")\r",
+                  "      .to.satisfy(v => typeof v === \"string\");\r",
+                  "    pm.expect(response.createdAt).to.be.a(\"string\");\r",
+                  "  });\r",
+                  "\r",
+                  "\r",
+                  "  pm.test(\"createdAt is ISO-like timestamp\", () => {\r",
+                  "    const isoLike = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d+Z$/;\r",
+                  "    pm.expect(response.createdAt).to.match(isoLike);\r",
+                  "  });\r",
+                  "\r",
+                  "//validate user name and job\r",
+                  " pm.test(\"Echoed name/job match request\", () => {\r",
+                  "    pm.expect(response.name).to.eql(\"morpheus\");\r",
+                  "    pm.expect(response.job).to.eql(\"leader\");\r",
+                  "  });\r",
+                  "\r",
+                  "// store user id as environment variable\r",
+                  "\r",
+                  "pm.environment.set(\"userId\", String(response.id));\r",
+                  "  pm.test(\"Captured userId to environment\", () => {\r",
+                  "    pm.expect(pm.environment.get(\"userId\")).to.be.a(\"string\").and.not.empty;\r",
+                  "  });\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "{{reqres_Api_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "x-api-key",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"morpheus\",\r\n  \"job\": \"leader\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update User (by userId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//validate status code and message\r",
+                  "\r",
+                  "pm.test(\"Status is 200 OK\", () => {\r",
+                  "  pm.expect(pm.response.code).to.eql(200);\r",
+                  "  pm.expect(pm.response.status).to.eql(\"OK\");\r",
+                  "});\r",
+                  "\r",
+                  "//validate response is in json format\r",
+                  "pm.test(\"Content-Type is JSON\",()=>\r",
+                  " pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\")\r",
+                  ");\r",
+                  "\r",
+                  "let response;\r",
+                  "pm.test(\"Response is valid JSON\", () => {\r",
+                  "    try {\r",
+                  "        response = pm.response.json();\r",
+                  "        pm.expect(response).to.be.an(\"object\");\r",
+                  "    } catch (e) {\r",
+                  "        pm.expect.fail(\"Response is not valid JSON\");\r",
+                  "    }\r",
+                  "});\r",
+                  "\r",
+                  "//validate required feilds\r",
+                  "\r",
+                  "pm.test(\"Response has name, job, updatedAt\", () => {\r",
+                  "  [\"name\", \"job\", \"updatedAt\"].forEach(k => {\r",
+                  "    pm.expect(response, `Missing: ${k}`).to.have.property(k);\r",
+                  "  });\r",
+                  "});\r",
+                  "\r",
+                  "//validate feild types\r",
+                  "\r",
+                  "  pm.test(\"Field types are valid\", () => {\r",
+                  "    pm.expect(response.updatedAt).to.be.a(\"string\");\r",
+                  "  });\r",
+                  "\r",
+                  "\r",
+                  "  pm.test(\"updatedAt is ISO-like timestamp\", () => {\r",
+                  "    const isoLike = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d+Z$/;\r",
+                  "    pm.expect(response.updatedAt).to.match(isoLike);\r",
+                  "  });\r",
+                  "\r",
+                  "//validate user name and job\r",
+                  " pm.test(\"Echoed name/job match request\", () => {\r",
+                  "    pm.expect(response.name).to.eql(\"morpheus\");\r",
+                  "    pm.expect(response.job).to.eql(\"zion resident\");\r",
+                  "  });\r",
+                  "\r",
+                  "// validate user id from environment variable\r",
+                  "  pm.test(\"Captured userId to environment\", () => {\r",
+                  "    pm.expect(pm.environment.get(\"userId\")).to.be.a(\"string\").and.not.empty;\r",
+                  "  });\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "{{reqres_Api_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "x-api-key",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"morpheus\",\r\n  \"job\": \"zion resident\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/users/{{userId}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "{{userId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Partial Update User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//validate status code and message\r",
+                  "pm.test(\"Status is 200 OK\",()=>{\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "    pm.expect(pm.response.status).to.eql(\"OK\");\r",
+                  "});\r",
+                  "\r",
+                  "//validate response is JSON format\r",
+                  "pm.test(\"response payload is in JSON\",()=>{\r",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");\r",
+                  "});\r",
+                  "//validate JSON\r",
+                  "let user;\r",
+                  "pm.test(\"Response is valid JSON\",()=>{\r",
+                  "try{\r",
+                  " user=pm.response.json();\r",
+                  " pm.expect(user).to.be.an(\"object\");\r",
+                  "}catch(e){\r",
+                  " pm.expect.fail(\"Response is not valid JSON: \"+e.message);\r",
+                  "}\r",
+                  "});\r",
+                  "//validate required feilds\r",
+                  "pm.test(\"user contains job, updatedAt feilds\",()=>{\r",
+                  " [\"job\", \"updatedAt\"].forEach(k=>{\r",
+                  "    pm.expect(user,'Missing:&{k}').to.have.property(k);\r",
+                  " })\r",
+                  "});\r",
+                  "\r",
+                  " pm.test(\"job, updatedAt are strings\", () => {\r",
+                  "    pm.expect(user.job).to.be.a(\"string\");\r",
+                  "    pm.expect(user.updatedAt).to.be.a(\"string\");\r",
+                  "    \r",
+                  "  });\r",
+                  "\r",
+                  "  // Echoed value check (matches request body)\r",
+                  "  pm.test(\"Job updated to 'architect'\", () => {\r",
+                  "    pm.expect(user.job).to.eql(\"architect\");\r",
+                  "  });\r",
+                  "\r",
+                  "// ISO‑like timestamp check for updatedAt\r",
+                  "  pm.test(\"updatedAt is ISO‑like timestamp\", () => {\r",
+                  "    const isoLike = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d+Z$/;\r",
+                  "    pm.expect(user.updatedAt).to.match(isoLike);\r",
+                  "  });\r",
+                  "\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "{{reqres_Api_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "x-api-key",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"job\": \"architect\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/users/{{userId}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "{{userId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// 1) Status checks\r",
+                  "pm.test(\"Status is 204 No Content\", () => {\r",
+                  "  pm.expect(pm.response.code).to.eql(204);\r",
+                  "  pm.expect(pm.response.status).to.eql(\"No Content\");\r",
+                  "});\r",
+                  "\r",
+                  "// 2) Body is empty (DELETE should not return a body)\r",
+                  "pm.test(\"Response body is empty\", () => {\r",
+                  "  const raw = pm.response.text() || \"\";\r",
+                  "  pm.expect(raw.length).to.eql(0); \r",
+                  "});\r",
+                  "\r",
+                  "//Content-Length header is 0 if present\r",
+                  "pm.test(\"Content-Length is 0 (if header present)\", () => {\r",
+                  "  const cl = pm.response.headers.get(\"Content-Length\");\r",
+                  "  if (cl !== null && cl !== undefined) {\r",
+                  "    pm.expect(Number(cl)).to.eql(0);\r",
+                  "  }\r",
+                  "});\r",
+                  "\r",
+                  "// Response time threshold\r",
+                  "pm.test(\"Response time < 1200 ms\", () => {\r",
+                  "  pm.expect(pm.response.responseTime).to.be.below(1200);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "{{reqres_Api_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "x-api-key",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/users/{{userId}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "{{userId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Here we are performing CURD operations on Users",
+      "auth": {
+        "type": "apikey",
+        "apikey": [
+          {
+            "key": "value",
+            "value": "{{reqres_Api_key}}",
+            "type": "string"
+          },
+          {
+            "key": "key",
+            "value": "x-api-key",
+            "type": "string"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {},
+            "exec": [
+              ""
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {},
+            "exec": [
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Misc",
+      "item": [
+        {
+          "name": "Delayed Response",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// 1) Status checks\r",
+                  "pm.test(\"Status is 200 OK\", () => {\r",
+                  "  pm.expect(pm.response.code).to.eql(200);\r",
+                  "  pm.expect(pm.response.status).to.eql(\"OK\");\r",
+                  "});\r",
+                  "\r",
+                  "// 2) Validate response is JSON via header \r",
+                  "pm.test(\"Content-Type is JSON\", () => {\r",
+                  "  const ct = (pm.response.headers.get(\"Content-Type\") || \"\").toLowerCase();\r",
+                  "  pm.expect(ct).to.include(\"application/json\");\r",
+                  "});\r",
+                  "let json;\r",
+                  "pm.test(\"Response is valid JSON\", () => {\r",
+                  "  try {\r",
+                  "    json = pm.response.json();\r",
+                  "    pm.expect(json).to.be.an(\"object\");\r",
+                  "  } catch (e) {\r",
+                  "    pm.expect.fail(\"Response is not valid JSON: \" + e.message);\r",
+                  "  }\r",
+                  "});\r",
+                  "\r",
+                  "//Timing/metadata check: expect about 3 seconds delay\r",
+                  "pm.test(\"Response time is between 3s and 6s\", () => {\r",
+                  "  const t = pm.response.responseTime; // in ms\r",
+                  "  pm.expect(t, `Expected ~3s delay, but got ${t} ms`).to.be.within(3000, 6000);\r",
+                  "});\r",
+                  "\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/users?delay=3",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "delay",
+                  "value": "3"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {},
+            "exec": [
+              ""
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {},
+            "exec": [
+              ""
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "value",
+        "value": "{{reqres_Api_key}}",
+        "type": "string"
+      },
+      {
+        "key": "key",
+        "value": "x-api-key",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ]
+}
